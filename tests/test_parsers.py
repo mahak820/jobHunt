@@ -25,6 +25,33 @@ CONFIG = yaml.safe_load((Path(__file__).resolve().parent.parent / "config.yaml")
                         .read_text(encoding="utf-8"))
 FILTERS = CONFIG["filters"]
 
+# Reference backend/systems filter set that matches the fixtures in mock.py,
+# kept independent so personalizing config.yaml (e.g. enabling frontend roles)
+# does not break parser/funnel regression tests.
+MOCK_FUNNEL_FILTERS = {
+    "include_titles": [
+        r"\b(software|backend|back-end|server|platform|infrastructure|infra|systems|distributed|cloud)\b.*\bengineer\b",
+        r"\bsde\b",
+        r"software development engineer",
+        r"software engineer",
+        r"site reliability engineer",
+        r"\bsre\b",
+    ],
+    "exclude_titles": [
+        r"\b(staff|principal|distinguished|fellow|architect)\b",
+        r"\bsenior\b",
+        r"\b(director|vp|vice president|head of|chief|cto)\b",
+        r"\b(manager|management)\b",
+        r"\b(intern|internship|apprentice|trainee)\b",
+        r"\b(sales|account executive|marketing|recruit|support|success)\b",
+        r"\b(frontend|front-end|ios|android|mobile|game|designer)\b",
+        r"\b(data scientist|machine learning scientist|research scientist)\b",
+    ],
+    "locations": ["bangalore", "bengaluru", "india"],
+    "allow_remote": True,
+    "max_age_days": 30,
+}
+
 
 # ------------------------------------------------------------- strip_html ---
 
@@ -113,12 +140,15 @@ def test_parsers_take_decoded_json_not_a_response():
     "Software Engineer II, Distributed Systems",
     "Software Development Engineer, Core Infra",
     "Backend Engineer (Go)",
-    "Site Reliability Engineer",
+    "Full Stack Developer",
+    "Frontend Engineer",
     "SDE II",
 ])
 def test_include_titles_match_real_titles(title):
     inc = FILTERS["include_titles"]
+    exc = FILTERS["exclude_titles"]
     assert any(re.search(p, title, re.I) for p in inc), title
+    assert not any(re.search(p, title, re.I) for p in exc), title
 
 
 def test_bare_sde_regex_does_not_match_the_spelled_out_title():
@@ -133,9 +163,9 @@ def test_bare_sde_regex_does_not_match_the_spelled_out_title():
 
 @pytest.mark.parametrize("title", [
     "Staff Software Engineer, Storage",       # too senior
+    "Sr. Software Engineer, Platform",        # too senior
     "Engineering Manager, Platform",          # management track
     "Enterprise Account Executive",           # wrong function
-    "Frontend Engineer, Design Systems",      # wrong discipline
     "Data Scientist, Growth",                 # wrong discipline
 ])
 def test_junk_titles_are_rejected(title):
@@ -146,7 +176,7 @@ def test_junk_titles_are_rejected(title):
 
 
 def test_full_mock_funnel_keeps_only_the_five_real_matches():
-    kept = prefilter(fetch_all_mock(), FILTERS)
+    kept = prefilter(fetch_all_mock(), MOCK_FUNNEL_FILTERS)
     titles = sorted(j.title for j in kept)
     assert titles == [
         "Backend Engineer (Go)",
@@ -158,12 +188,12 @@ def test_full_mock_funnel_keeps_only_the_five_real_matches():
 
 
 def test_stale_posting_is_dropped_by_freshness_gate():
-    kept = prefilter(fetch_all_mock(), FILTERS)
+    kept = prefilter(fetch_all_mock(), MOCK_FUNNEL_FILTERS)
     assert not any("Senior Software Engineer, Platform" == j.title for j in kept)
 
 
 def test_wrong_city_dropped_but_remote_kept():
-    kept = prefilter(fetch_all_mock(), FILTERS)
+    kept = prefilter(fetch_all_mock(), MOCK_FUNNEL_FILTERS)
     assert not any("San Francisco" in (j.location or "") for j in kept)
     assert any("Remote" in (j.location or "") for j in kept)
 
@@ -176,8 +206,8 @@ def test_allow_remote_is_what_lets_an_out_of_region_remote_role_through():
                  title="Backend Engineer", location="Remote - Global",
                  url="https://example.com", description="Go")
 
-    kept_on = prefilter([remote], dict(FILTERS, allow_remote=True))
-    kept_off = prefilter([remote], dict(FILTERS, allow_remote=False))
+    kept_on = prefilter([remote], dict(MOCK_FUNNEL_FILTERS, allow_remote=True))
+    kept_off = prefilter([remote], dict(MOCK_FUNNEL_FILTERS, allow_remote=False))
 
     assert len(kept_on) == 1
     assert kept_off == []

@@ -1,72 +1,102 @@
-# jobhunt configuration. Everything tunable lives here — no editing Python.
-#
-# Tune `filters` first. It is deterministic, free, and it is what keeps the
-# LLM bill small: roughly 2000 raw postings -> 40 candidates before a single
-# token is spent.
+
+# jobhunt configuration.
+# Everything tunable lives here.
 
 filters:
-  # Title regexes, matched case-insensitively against the job title only.
-  # A title must match at least one include AND zero excludes.
-  #
-  # Gotcha: "sde" as a bare regex does NOT match "Software Development
-  # Engineer" — different words entirely. Use \bsde\b for the acronym and
-  # list the spelled-out variants separately, as below.
+  # Job titles to include
   include_titles:
-    - '\b(software|backend|back-end|server|platform|infrastructure|infra|systems|distributed|cloud)\b.*\bengineer\b'
-    - '\bengineer\b.*\b(backend|back-end|platform|infrastructure|infra|systems|distributed)\b'
+    - '\bsoftware engineer\b'
+    - '\bsoftware development engineer\b'
+    - '\bfull[\s-]?stack (engineer|developer)\b'
+    - '\bfrontend (engineer|developer)\b'
+    - '\bfront[\s-]?end (engineer|developer)\b'
+    - '\bbackend (engineer|developer)\b'
+    - '\bback[\s-]?end (engineer|developer)\b'
+    - '\bnode\.?js (engineer|developer)\b'
+    - '\breact(?:\.?js)? (engineer|developer)\b'
+    - '\bjavascript (engineer|developer)\b'
+    - '\bweb application engineer\b'
+    - '\bweb developer\b'
+    - '\bapplication engineer\b'
+    - '\bproduct engineer\b'
+    - '\bsoftware developer\b'
+    - '\bassociate software engineer\b'
+    - '\bjunior software engineer\b'
+    - '\bgraduate software engineer\b'
+    - '\bsoftware engineer\s*(i|1|ii|2)\b'
     - '\bsde\b'
-    - '\bsde\s*-?\s*(i{1,3}|[123])\b'
-    - 'software development engineer'
-    - 'software engineer'
-    - 'site reliability engineer'
-    - '\bsre\b'
-    - 'member of technical staff'
-    # systems / networking track — matches your DPDK, packet-processing and
-    # kernel background. Drop these if you widen away from low-level work.
-    - '\bnetwork(ing)?\s+(software\s+)?engineer\b'
-    - '\b(kernel|embedded|firmware|driver|packet|dataplane|data plane)\b.*\bengineer\b'
-    - '\bengineer\b.*\b(kernel|packet|dataplane|networking|performance)\b'
-    - '\bperformance engineer\b'
-    - '\bsystems engineer\b'
-    - '\bc\+\+\b.*\bengineer\b'
-    - '\bengineer\b.*\bc\+\+\b'
+    - '\bsde\s*-?\s*(i{1,2}|[12])\b'
+    - '\bmern stack (developer|engineer)\b'
+    - '\bapi (developer|engineer)\b'
+    - '\bjunior full[\s-]?stack (developer|engineer)\b'
 
-  # Anything matching these is dropped even if an include matched.
+  # Job titles to exclude
   exclude_titles:
-    - '\b(staff|principal|distinguished|fellow|architect)\b'      # too senior for now
-    # "Senior" at 2.5 years is a consistent 3-4 from the screener — dropping it
-    # here is free, dropping it after an LLM call is not. Delete this line once
-    # you are ~4 years in, or if you want to stretch-apply anyway.
-    - '\bsenior\b'
+    - '\b(staff|principal|distinguished|fellow|architect)\b'
+    - '\b(senior|sr)\b'
     - '\b(director|vp|vice president|head of|chief|cto)\b'
     - '\b(manager|management)\b'
-    - '\b(intern|internship|apprentice|trainee)\b'                # too junior
-    - '\b(sales|account executive|marketing|recruit|support|success)\b'
-    - '\b(frontend|front-end|ios|android|mobile|game|designer)\b' # wrong discipline
+    - '\b(intern|internship|apprentice|trainee)\b'
+    - '\b(sales|account executive|marketing|recruiter|recruitment|customer support|technical support|customer success)\b'
+    - '\b(ios|android|mobile|game|designer)\b'
     - '\b(data scientist|machine learning scientist|research scientist)\b'
+    - '\b(devops|site reliability|sre|network|networking|embedded|firmware|kernel)\b'
+    - '\b(qa engineer|quality assurance|manual tester|test automation engineer)\b'
+    - '\b(database administrator|system administrator|network administrator)\b'
+    - '\b(business analyst|technical writer|graphic designer|ui.?ux designer)\b'
 
-  # Substrings matched against "<location> <title>", case-insensitive.
-  # Leave empty to accept every location.
+  # Preferred job locations
   locations:
+    - indore
+    - pune
+    - hyderabad
     - bangalore
     - bengaluru
-    - india
+    - dubai
+    - ahmedabad
 
-  # If true, anything reading as remote passes the location gate.
+  # Remote jobs
   allow_remote: true
 
-  # Drop postings older than this. Set to null to disable.
-  # Boards often re-stamp `updated_at`, so this is a soft signal, not a promise.
+  # Maximum job posting age
   max_age_days: 30
 
-# --- LLM stages -------------------------------------------------------------
-screen_batch_size: 8      # jobs per screening call. Higher = cheaper, sloppier.
-screen_jd_chars: 1400     # JD truncation for screening
-draft_jd_chars: 6000      # JD truncation for drafting
-score_threshold: 7.0      # below this, no draft and no digest slot
-max_per_digest: 5         # hard cap on expensive draft calls per run
 
-# --- paths ------------------------------------------------------------------
+# --- LLM stages -------------------------------------------------------------
+
+screen_batch_size: 8
+screen_jd_chars: 1400
+draft_jd_chars: 6000
+score_threshold: 7.0
+max_per_digest: 5
+
+
+# --- Salary preferences -----------------------------------------------------
+
+salary_preferences:
+  currency: INR
+  current_ctc: 5.5
+
+  minimum_by_location:
+    indore: 6
+    pune: 8
+    hyderabad: 9
+    bangalore: 10
+    bengaluru: 10
+    ahmedabad: 7
+
+  preferred_location: indore
+  salary_is_priority: true
+  reject_below_minimum: true
+
+  international:
+    dubai:
+      currency: AED
+      minimum_monthly: null
+
+
+# --- Paths ------------------------------------------------------------------
+
 companies_file: companies.yaml
 profile_file: profile.json
 seen_file: seen.json

@@ -23,16 +23,18 @@
 # noise and makes the prefilter counts impossible to reason about.
 
 companies:
-  - {ats: greenhouse, slug: stripe,      name: Stripe}
-  - {ats: greenhouse, slug: databricks,  name: Databricks}
-  - {ats: greenhouse, slug: cloudflare,  name: Cloudflare}
-  - {ats: greenhouse, slug: figma,       name: Figma}
-  - {ats: greenhouse, slug: dropbox,     name: Dropbox}
-  - {ats: greenhouse, slug: coinbase,    name: Coinbase}
-  - {ats: greenhouse, slug: reddit,      name: Reddit}
-  - {ats: lever,      slug: voleon,      name: Voleon}
-
-  - {ats: ashby,      slug: openai,      name: OpenAI}
-  - {ats: ashby,      slug: ramp,        name: Ramp}
-  - {ats: ashby,      slug: linear,      name: Linear}
-  - {ats: ashby,      slug: vanta,       name: Vanta}
+- {ats: greenhouse, slug: superapp, name: SuperApp}
+- {ats: ashby, slug: aiprise, name: AiPrise}
+- {ats: ashby, slug: emergence, name: Emergence}
+- {ats: ashby, slug: ande, name: Ande}
+- {ats: ashby, slug: plane, name: Plane}
+- {ats: ashby, slug: opengov, name: OpenGov}
+- {ats: lever, slug: weloglobal, name: Welo Global}
+- {ats: lever, slug: entrata, name: Entrata}
+- {ats: lever, slug: gohighlevel, name: HighLevel}
+- {ats: lever, slug: cscgeneration-2, name: CSC Generation}
+- {ats: lever, slug: brillio-2, name: Brillio}
+- {ats: lever, slug: 100ms, name: 100ms}
+- {ats: lever, slug: meesho, name: Meesho}
+- {ats: lever, slug: paytm, name: Paytm}
+- {ats: greenhouse, slug: groww, name: Groww}

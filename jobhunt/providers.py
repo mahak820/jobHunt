@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import os
+import time
 from typing import Any
 
 import requests
@@ -123,16 +124,35 @@ class GeminiProvider(Provider):
     name = "gemini"
     required_env = "GEMINI_API_KEY"
     BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+    RETRYABLE_STATUSES = (429, 503)
+    MAX_RETRIES = 2
 
     def _post(self, model: str, body: dict) -> str:
-        r = requests.post(
-            f"{self.BASE}/{model}:generateContent",
-            params={"key": self._env("GEMINI_API_KEY")},
-            json=body,
-            timeout=TIMEOUT,
-        )
-        if r.status_code != 200:
+        url = f"{self.BASE}/{model}:generateContent"
+        key = self._env("GEMINI_API_KEY")
+        r = None
+        for attempt in range(self.MAX_RETRIES + 1):
+            try:
+                r = requests.post(
+                    url,
+                    params={"key": key},
+                    json=body,
+                    timeout=TIMEOUT,
+                )
+            except requests.RequestException as e:
+                if attempt == self.MAX_RETRIES:
+                    raise LLMError(f"gemini request failed: {e}") from e
+                time.sleep(2 * (attempt + 1))
+                continue
+
+            if r.status_code == 200:
+                break
+            if r.status_code in self.RETRYABLE_STATUSES and attempt < self.MAX_RETRIES:
+                time.sleep(2 * (attempt + 1))
+                continue
             raise LLMError(f"gemini HTTP {r.status_code}: {r.text[:300]}")
+
+        assert r is not None
         try:
             candidate = r.json()["candidates"][0]
         except (KeyError, IndexError, ValueError) as e:

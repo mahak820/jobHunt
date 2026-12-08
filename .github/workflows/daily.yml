@@ -2,10 +2,10 @@ name: daily job digest
 
 on:
   schedule:
-    # 06:00 IST, weekdays. IST is UTC+5:30, so 06:00 IST == 00:30 UTC.
+    # 11:00 IST, daily. IST is UTC+5:30, so 11:00 IST == 05:30 UTC.
     # GitHub's scheduler is best-effort and can lag by several minutes under
     # load — that is fine for a job digest, do not tighten it.
-    - cron: "30 0 * * 1-5"
+    - cron: "30 5 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

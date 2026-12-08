@@ -352,3 +352,44 @@ def test_both_stages_ask_for_json_mode_and_leave_room_for_thinking():
 def test_providers_without_document_support_say_so():
     with pytest.raises(providers.UnsupportedDocument):
         providers.GroqProvider().complete_document("m", "prompt", b"%PDF", 100)
+
+
+def test_screen_includes_salary_preferences_and_job_salary_when_present():
+    jobs = make_jobs(1)
+    jobs[0].salary = "₹5L"
+    stub = StubProvider([scores_reply(jobs)])
+    prefs = {"currency": "INR", "minimum_by_location": {"bangalore": 10}, "reject_below_minimum": True}
+
+    llm.screen(jobs, PROFILE, provider=stub, model="m", salary_preferences=prefs)
+
+    assert "SALARY PREFERENCES:" in stub.calls[0]["user"]
+    assert stub.payload(0)[0]["salary"] == "₹5L"
+
+
+def test_gemini_retries_transient_503_and_succeeds(monkeypatch):
+    class FakeResponse:
+        def __init__(self, status_code, payload, text=""):
+            self.status_code = status_code
+            self._payload = payload
+            self.text = text
+
+        def json(self):
+            return self._payload
+
+    calls = {"n": 0}
+
+    def fake_post(url, params=None, json=None, timeout=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return FakeResponse(503, {}, "high demand")
+        return FakeResponse(200, {
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "ok"}]}}]
+        })
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(providers.requests, "post", fake_post)
+    monkeypatch.setattr(providers.time, "sleep", lambda _: None)
+
+    out = providers.GeminiProvider().complete("gemini-3.6-flash", "", "hi", 100)
+    assert out == "ok"
+    assert calls["n"] == 2

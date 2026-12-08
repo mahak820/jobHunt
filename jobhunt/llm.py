@@ -133,7 +133,9 @@ on a Staff role is wrong. Penalise it hard, in both directions — a senior
 engineer does not want an internship either. Do the same for hard requirements
 the candidate plainly does not meet: security clearance, a specific degree, a
 named technology with a year count they cannot hit, or a country they cannot
-work in.
+work in. If SALARY PREFERENCES are provided and a posting states compensation
+clearly below the candidate's minimum for that location (when reject_below_minimum
+is true), score it 4 or below.
 
 Do not inflate scores to be encouraging. Most postings are a 4.
 
@@ -144,7 +146,8 @@ concrete about the deciding factor."""
 
 
 def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 1400,
-           provider: Provider | None = None, model: str | None = None) -> list[Job]:
+           provider: Provider | None = None, model: str | None = None,
+           salary_preferences: dict | None = None) -> list[Job]:
     """Stage 1: score every surviving job. Mutates and returns `jobs`.
 
     A batch that fails to parse logs a warning and is skipped — one bad reply
@@ -154,6 +157,10 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
         provider, model = resolve("screen")
     batch_size = max(1, int(batch_size))
     profile_blob = json.dumps(profile, ensure_ascii=False)
+    salary_block = (
+        f"\n\nSALARY PREFERENCES:\n{json.dumps(salary_preferences, ensure_ascii=False)}"
+        if salary_preferences else ""
+    )
 
     for start in range(0, len(jobs), batch_size):
         batch = jobs[start:start + batch_size]
@@ -162,6 +169,7 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
             "company": j.company,
             "title": j.title,
             "location": j.location,
+            **({"salary": j.salary} if j.salary else {}),
             "description": j.description[:jd_chars],
         } for j in batch]
 
@@ -169,7 +177,7 @@ def screen(jobs: list[Job], profile: dict, batch_size: int = 8, jd_chars: int = 
         try:
             raw = provider.complete(
                 model, SCREEN_SYSTEM,
-                f"CANDIDATE PROFILE:\n{profile_blob}\n\n"
+                f"CANDIDATE PROFILE:\n{profile_blob}{salary_block}\n\n"
                 f"JOBS:\n{json.dumps(payload, ensure_ascii=False)}",
                 SCREEN_MAX_TOKENS, json_mode=True,
             )
